@@ -27,6 +27,7 @@ func Builtins() []*Definition {
 		newNvidiaProvider(),
 		newOpenaiProvider(),
 		newOpenrouterProvider(),
+		newPerplexityProvider(),
 		newPineconeProvider(),
 		newQianfanProvider(),
 		newQiniuProvider(),

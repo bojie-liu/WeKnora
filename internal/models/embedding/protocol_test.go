@@ -200,3 +200,52 @@ func TestEmbedCarriesTheQueryMark(t *testing.T) {
 	assert.Equal(t, "query", up.requests[0].body["input_type"])
 	assert.Equal(t, "passage", up.requests[1].body["input_type"])
 }
+
+// Perplexity requires input_type and distinguishes only `query` from
+// `document`: an indexed text embedded without the mark must still say
+// document, and the request must ask for the vendor's only vector encoding.
+func TestPerplexitySendsDocumentAndQuery(t *testing.T) {
+	up := newUpstream(t)
+	embedder, err := newEmbedder(Config{
+		Source: types.ModelSourceRemote, Provider: "perplexity",
+		BaseURL: up.url + "/v1", ModelName: "pplx-embed-v2-context-0.6b", APIKey: "k",
+	}, nil, nil)
+	require.NoError(t, err)
+
+	_, err = embedder.Embed(types.WithEmbedQuery(context.Background()), "what is it")
+	require.NoError(t, err)
+	_, err = embedder.Embed(context.Background(), "indexed text")
+	require.NoError(t, err)
+
+	require.Len(t, up.requests, 2)
+	assert.Equal(t, "query", up.requests[0].body["input_type"])
+	assert.Equal(t, "document", up.requests[1].body["input_type"])
+	assert.Equal(t, "base64_int8", up.requests[0].body["encoding_format"])
+	assert.Equal(t, "base64_int8", up.requests[1].body["encoding_format"])
+}
+
+// OpenRouter's provider compat deliberately declares no input_type because
+// the vocabulary belongs to whichever upstream serves the model. Its
+// Perplexity embedding entry names the field, so a request routed through the
+// gateway still satisfies the upstream's required query/document split.
+func TestOpenRouterPerplexitySendsInputType(t *testing.T) {
+	up := newUpstream(t)
+	embedder, err := newEmbedder(Config{
+		Source: types.ModelSourceRemote, Provider: "openrouter",
+		BaseURL: up.url + "/api/v1", ModelName: "perplexity/pplx-embed-v2-context-0.6b", APIKey: "k",
+	}, nil, nil)
+	require.NoError(t, err)
+
+	_, err = embedder.Embed(types.WithEmbedQuery(context.Background()), "what is it")
+	require.NoError(t, err)
+	_, err = embedder.Embed(context.Background(), "indexed text")
+	require.NoError(t, err)
+
+	require.Len(t, up.requests, 2)
+	assert.Equal(t, "query", up.requests[0].body["input_type"])
+	assert.Equal(t, "document", up.requests[1].body["input_type"])
+	// OpenRouter documents float and base64 only; its vendor compat keeps
+	// float, and the gateway is what translates the upstream encoding.
+	assert.Equal(t, "float", up.requests[0].body["encoding_format"])
+	assert.Equal(t, "float", up.requests[1].body["encoding_format"])
+}

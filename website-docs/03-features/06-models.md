@@ -226,6 +226,7 @@ WeMM 的模板已经包含所需特殊 token，保留 vLLM 的 `add_special_toke
 | `api` | string | 厂商默认 | 向量协议：`openai-embeddings`、`dashscope-embeddings`、`ark-embeddings`、`google-embeddings` |
 | `path` | string | 空 | 追加在 `base_url` 之后的路径 |
 | `send_encoding_format` | bool | false | 是否发送 `encoding_format: "float"` |
+| `encoding_format` | string | 空 | 显式指定 `encoding_format` 的取值，优先于 `send_encoding_format`。用于没有 float 编码的厂商：Perplexity 为 `base64_int8`，响应是每维一个 int8 的有符号字节的 base64 字符串，客户端会自动解码 |
 | `dimensions_field` | string | 空 | 指定输出维度的字段名；仅在开启「自定义输出维度」时发送 |
 | `truncate_field` / `truncate_value` | string | 空 | 输入过长时由服务端截断的开关字段与取值 |
 | `input_type_field` | string | 空 | 区分「文档」和「查询」的字段名 |
@@ -281,7 +282,7 @@ WeMM 的模板已经包含所需特殊 token，保留 vLLM 的 `add_special_toke
 
 ## 内置厂商
 
-内置 31 个厂商，另可通过 Ollama 接入本地模型。各厂商支持的模型类型如下（✓ 表示支持）：
+内置 32 个厂商，另可通过 Ollama 接入本地模型。各厂商支持的模型类型如下（✓ 表示支持）：
 
 | 厂商 | ID | 对话 | 向量 | 重排 | 视觉 | 语音 |
 | --- | --- | :-: | :-: | :-: | :-: | :-: |
@@ -312,6 +313,7 @@ WeMM 的模板已经包含所需特殊 token，保留 vLLM 的 `add_special_toke
 | Jina | `jina` | | ✓ | ✓ | | |
 | NVIDIA | `nvidia` | ✓ | ✓ | ✓ | ✓ | |
 | Novita AI | `novita` | ✓ | ✓ | ✓ | ✓ | |
+| Perplexity | `perplexity` | | ✓ | | | |
 | GPUStack | `gpustack` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Hugging Face TEI | `huggingface_tei` | | | ✓ | | |
 | Pinecone | `pinecone` | | | ✓ | | |

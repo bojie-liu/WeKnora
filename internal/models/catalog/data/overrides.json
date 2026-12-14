@@ -1753,6 +1753,20 @@
           "xhigh": "xhigh",
           "max": "xhigh"
         }
+      },
+      {
+        "id": "perplexity/pplx-embed-v2-context-0.6b",
+        "type": "Embedding",
+        "dimension": 1024,
+        "context_window": 32768,
+        "compat": {
+          "input_type_field": "input_type",
+          "input_type_values": {
+            "document": "document",
+            "query": "query"
+          }
+        },
+        "source": "https://docs.perplexity.ai/docs/embeddings/standard-embeddings"
       }
     ],
     "pinecone": [

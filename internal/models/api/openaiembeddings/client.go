@@ -18,7 +18,10 @@
 package openaiembeddings
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -59,9 +62,46 @@ func (c *Client) url() string {
 	return c.cfg.Endpoint.Resolve(path)
 }
 
+// vector is one embedding as the vendor returned it. Most speak the OpenAI
+// shape and send a JSON array of floats; a vendor with no float encoding
+// sends a base64 string of signed int8 values instead (Perplexity's
+// base64_int8). Detecting the shape from the JSON token rather than from the
+// request setting keeps decoding correct for a proxy that re-encodes the
+// response, and costs nothing on the float path.
+type vector []float32
+
+func (v *vector) UnmarshalJSON(data []byte) error {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) > 0 && trimmed[0] == '"' {
+		var encoded string
+		if err := json.Unmarshal(trimmed, &encoded); err != nil {
+			return err
+		}
+		raw, err := base64.StdEncoding.DecodeString(encoded)
+		if err != nil {
+			return fmt.Errorf("embedding: decode base64 vector: %w", err)
+		}
+		if len(raw) == 0 {
+			return fmt.Errorf("embedding: empty base64 vector")
+		}
+		out := make([]float32, len(raw))
+		for i, b := range raw {
+			out[i] = float32(int8(b))
+		}
+		*v = out
+		return nil
+	}
+	var floats []float32
+	if err := json.Unmarshal(trimmed, &floats); err != nil {
+		return err
+	}
+	*v = floats
+	return nil
+}
+
 type response struct {
 	Data []struct {
-		Embedding []float32 `json:"embedding"`
+		Embedding vector `json:"embedding"`
 		// Index is a pointer so that an absent field reads as absent rather
 		// than as 0. OpenAI, vLLM and TEI send it; some minimal compatible
 		// servers answer in order and leave it out, and the pre-catalog
@@ -119,7 +159,10 @@ func (c *Client) body(key string, input any, kind api.EmbedInputType) map[string
 		"model": c.cfg.Endpoint.Model,
 		key:     input,
 	}
-	if s.SendEncodingFormat {
+	switch {
+	case s.EncodingFormat != "":
+		body["encoding_format"] = s.EncodingFormat
+	case s.SendEncodingFormat:
 		body["encoding_format"] = "float"
 	}
 	if s.DimensionsField != "" && c.cfg.Dimensions > 0 {
@@ -216,9 +259,10 @@ func (c *Client) post(ctx context.Context, body map[string]any, want int) ([][]f
 		return nil, fmt.Errorf("embedding API error: %s", decoded.Error.Message)
 	}
 	return api.PlaceEmbeddings(want, len(decoded.Data), func(i int) (int, []float32) {
+		embedding := []float32(decoded.Data[i].Embedding)
 		if decoded.Data[i].Index == nil {
-			return i, decoded.Data[i].Embedding
+			return i, embedding
 		}
-		return *decoded.Data[i].Index, decoded.Data[i].Embedding
+		return *decoded.Data[i].Index, embedding
 	})
 }

@@ -7,16 +7,21 @@ type EmbeddingsCompat struct {
 	// API overrides the vendor's embedding protocol for one model. Aliyun and
 	// Volcengine each serve two: a text endpoint in the OpenAI shape and a
 	// multimodal one of their own, chosen by which model the row names.
-	API                *EmbeddingAPI     `json:"api,omitempty"`
-	Path               *string           `json:"path,omitempty"`
-	SendEncodingFormat *bool             `json:"send_encoding_format,omitempty"`
-	DimensionsField    *string           `json:"dimensions_field,omitempty"`
-	TruncateField      *string           `json:"truncate_field,omitempty"`
-	TruncateValue      *string           `json:"truncate_value,omitempty"`
-	InputTypeField     *string           `json:"input_type_field,omitempty"`
-	InputTypeValues    map[string]string `json:"input_type_values,omitempty"`
-	MaxBatchSize       *int              `json:"max_batch_size,omitempty"`
-	MaxInputChars      *int              `json:"max_input_chars,omitempty"`
+	API                *EmbeddingAPI `json:"api,omitempty"`
+	Path               *string       `json:"path,omitempty"`
+	SendEncodingFormat *bool         `json:"send_encoding_format,omitempty"`
+	// EncodingFormat is the exact value sent as `encoding_format` when the
+	// vendor's encoding is not OpenAI's `float`. Perplexity is the case this
+	// exists for: it offers only base64 vectors of signed int8 values and
+	// documents no float form at all.
+	EncodingFormat  *string           `json:"encoding_format,omitempty"`
+	DimensionsField *string           `json:"dimensions_field,omitempty"`
+	TruncateField   *string           `json:"truncate_field,omitempty"`
+	TruncateValue   *string           `json:"truncate_value,omitempty"`
+	InputTypeField  *string           `json:"input_type_field,omitempty"`
+	InputTypeValues map[string]string `json:"input_type_values,omitempty"`
+	MaxBatchSize    *int              `json:"max_batch_size,omitempty"`
+	MaxInputChars   *int              `json:"max_input_chars,omitempty"`
 	// AcceptsTruncatePromptTokens marks a vLLM-class runtime, the only kind
 	// that implements the `truncate_prompt_tokens` extension.
 	AcceptsTruncatePromptTokens *bool                 `json:"accepts_truncate_prompt_tokens,omitempty"`
@@ -63,6 +68,11 @@ type EmbeddingsSettings struct {
 	// SendEncodingFormat sends encoding_format: "float". OpenAI documents it;
 	// several compatible gateways do not list it at all.
 	SendEncodingFormat bool
+	// EncodingFormat is an explicit encoding_format value that overrides the
+	// float switch above. A vendor with no float encoding names the one it
+	// does offer here; the response decoder recognises the base64 string that
+	// encoding produces.
+	EncodingFormat string `json:",omitempty"`
 	// DimensionsField carries the requested vector width: "dimensions" on the
 	// OpenAI shape, "dimension" on DashScope (nested under parameters),
 	// "outputDimensionality" on Gemini, and empty where the vendor does not

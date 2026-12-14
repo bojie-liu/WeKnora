@@ -4793,6 +4793,54 @@
         "name": "Whisper Large v3",
         "type": "ASR",
         "source": "https://openrouter.ai/docs/api/api-reference/stt/create-transcription"
+      },
+      {
+        "id": "perplexity/pplx-embed-v2-context-0.6b",
+        "type": "Embedding",
+        "dimension": 1024,
+        "context_window": 32768,
+        "compat": {
+          "input_type_field": "input_type",
+          "input_type_values": {
+            "document": "document",
+            "query": "query"
+          }
+        },
+        "source": "https://docs.perplexity.ai/docs/embeddings/standard-embeddings"
+      }
+    ],
+    "perplexity": [
+      {
+        "id": "pplx-embed-v2-context-0.6b",
+        "name": "pplx-embed v2 Context 0.6B",
+        "type": "Embedding",
+        "dimension": 1024,
+        "context_window": 32768,
+        "source": "https://docs.perplexity.ai/docs/embeddings/standard-embeddings"
+      },
+      {
+        "id": "pplx-embed-v2-context-9b",
+        "name": "pplx-embed v2 Context 9B",
+        "type": "Embedding",
+        "dimension": 2048,
+        "context_window": 32768,
+        "source": "https://docs.perplexity.ai/docs/embeddings/standard-embeddings"
+      },
+      {
+        "id": "pplx-embed-v1-0.6b",
+        "name": "pplx-embed v1 0.6B",
+        "type": "Embedding",
+        "dimension": 1024,
+        "context_window": 32768,
+        "source": "https://docs.perplexity.ai/docs/embeddings/standard-embeddings"
+      },
+      {
+        "id": "pplx-embed-v1-4b",
+        "name": "pplx-embed v1 4B",
+        "type": "Embedding",
+        "dimension": 2560,
+        "context_window": 32768,
+        "source": "https://docs.perplexity.ai/docs/embeddings/standard-embeddings"
       }
     ],
     "pinecone": [

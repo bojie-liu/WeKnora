@@ -2,6 +2,7 @@ package openaiembeddings
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -374,4 +375,54 @@ func TestSurfacesTheVendorErrorBody(t *testing.T) {
 		Embed(context.Background(), []string{"a"}, api.EmbedDocument)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "input exceeds 4096 characters")
+}
+
+// Perplexity requires input_type on every request and offers no float
+// encoding, so the body names base64_int8 explicitly.
+func TestPerplexityRequestMatchesItsReference(t *testing.T) {
+	c := newClient("https://api.perplexity.ai/v1", api.EmbeddingsSettings{
+		EncodingFormat:  "base64_int8",
+		InputTypeField:  "input_type",
+		InputTypeValues: map[string]string{"document": "document", "query": "query"},
+		DimensionsField: "dimensions",
+		MaxBatchSize:    512,
+	}, 1024)
+
+	doc := c.BuildRequestBody([]string{"a"}, api.EmbedDocument)
+	assert.Equal(t, "document", doc["input_type"])
+	assert.Equal(t, "base64_int8", doc["encoding_format"])
+	assert.Equal(t, 1024, doc["dimensions"])
+	assert.Equal(t, "query", c.BuildRequestBody([]string{"q"}, api.EmbedQuery)["input_type"])
+
+	// The float switch is not how this vendor is asked for its encoding; an
+	// explicit value wins and nothing invents a second encoding field.
+	both := newClient("https://api.perplexity.ai/v1", api.EmbeddingsSettings{
+		SendEncodingFormat: true, EncodingFormat: "base64_int8",
+	}, 0).BuildRequestBody([]string{"a"}, api.EmbedDocument)
+	assert.Equal(t, "base64_int8", both["encoding_format"])
+}
+
+// Perplexity answers with a base64 string of signed int8 values, one byte per
+// dimension. The decoder accepts that shape and the float array alike.
+func TestBase64Int8ResponseDecodes(t *testing.T) {
+	raw := []byte{0x00, 0x01, 0x7f, 0x80, 0xff} // 0, 1, 127, -128, -1
+	payload := fmt.Sprintf(`{"data":[{"index":0,"embedding":%q}]}`,
+		base64.StdEncoding.EncodeToString(raw))
+	server, _, _ := serve(t, payload)
+	defer server.Close()
+
+	vectors, err := newClient(server.URL, api.EmbeddingsSettings{EncodingFormat: "base64_int8"}, 0).
+		Embed(context.Background(), []string{"a"}, api.EmbedDocument)
+	require.NoError(t, err)
+	assert.Equal(t, []float32{0, 1, 127, -128, -1}, vectors[0])
+}
+
+func TestBase64VectorRejectsMalformedPayload(t *testing.T) {
+	server, _, _ := serve(t, `{"data":[{"index":0,"embedding":"not base64!"}]}`)
+	defer server.Close()
+
+	_, err := newClient(server.URL, api.EmbeddingsSettings{}, 0).
+		Embed(context.Background(), []string{"a"}, api.EmbedDocument)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "decode base64 vector")
 }
