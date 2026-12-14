@@ -715,6 +715,9 @@ type updateMyPreferencesRequest struct {
 	// login, not here. Nil = field omitted from the PATCH and stays
 	// untouched.
 	LastActiveTenantID *uint64 `json:"last_active_tenant_id"`
+	// Gallery is the image-gallery search activation state (mode + per-field
+	// toggles). Nil = field omitted and the stored value stays untouched.
+	Gallery *types.GalleryUserPrefs `json:"gallery,omitempty"`
 }
 
 // UpdateMyPreferences godoc
@@ -750,6 +753,7 @@ func (h *AuthHandler) UpdateMyPreferences(c *gin.Context) {
 	patch := types.UserPreferences{
 		LastActiveTenantID:        req.LastActiveTenantID,
 		BrowserSearchInstructions: req.BrowserSearchInstructions,
+		Gallery:                   req.Gallery,
 	}
 	prefs, err := h.userService.UpdateUserPreferences(ctx, user.ID, patch)
 	if err != nil {
