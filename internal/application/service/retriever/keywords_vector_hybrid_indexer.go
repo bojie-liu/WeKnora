@@ -157,6 +157,10 @@ func (v *KeywordsVectorHybridRetrieveEngineService) BatchIndex(ctx context.Conte
 // embedding result on success or the last error if every attempt failed.
 func batchEmbedWithBackoff(ctx context.Context, embedder embedding.Embedder, contentList []string) ([][]float32, error) {
 	delay := embedRetryBaseDelay
+	kind := "document"
+	if types.IsEmbedQuery(ctx) {
+		kind = "query"
+	}
 	var (
 		embeddings [][]float32
 		err        error
@@ -166,7 +170,10 @@ func batchEmbedWithBackoff(ctx context.Context, embedder embedding.Embedder, con
 		if err == nil {
 			return embeddings, nil
 		}
-		logger.Errorf(ctx, "BatchEmbedWithPool attempt %d/%d failed: %v", attempt+1, embedRetryAttempts, err)
+		logger.Errorf(ctx,
+			"BatchEmbedWithPool attempt %d/%d failed (model=%q id=%q input_type=%s inputs=%d): %v",
+			attempt+1, embedRetryAttempts,
+			embedder.GetModelName(), embedder.GetModelID(), kind, len(contentList), err)
 		if attempt+1 < embedRetryAttempts {
 			select {
 			case <-time.After(delay):
