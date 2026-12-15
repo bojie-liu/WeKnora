@@ -1098,6 +1098,11 @@ services:
 networks:
   WeKnora-network:
     driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.29.0.0/16
+          gateway: 172.29.0.1
   ai-innohub-network:
     name: ai-innohub_ai-innohub-network
     external: true
