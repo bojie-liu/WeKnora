@@ -415,7 +415,7 @@ services:
         condition: service_healthy
     networks:
       - WeKnora-network
-      - ai-innohub-network
+      - rustfs-shared
     restart: unless-stopped
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -1103,8 +1103,7 @@ networks:
       config:
         - subnet: 172.29.0.0/16
           gateway: 172.29.0.1
-  ai-innohub-network:
-    name: ai-innohub_ai-innohub-network
+  rustfs-shared:
     external: true
 
 volumes:
